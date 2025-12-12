@@ -1,479 +1,523 @@
-# How to Push Your Project to GitHub 🚀
+# Android FLAG_SECURE Security Research Guide 🔒🔍
 
-## Method 1: Using GitHub Desktop (Easiest for Beginners)
+## ⚠️ Legal Disclaimer
 
-### Step 1: Install GitHub Desktop
-1. Download from [desktop.github.com](https://desktop.github.com/)
-2. Install and sign in with your GitHub account
+**FOR EDUCATIONAL AND SECURITY RESEARCH PURPOSES ONLY**
 
-### Step 2: Create Repository
-1. Click **File** → **New Repository**
-2. Fill in details:
-   - **Name**: `android-flag-secure-bypass`
-   - **Description**: "Educational guide for Android FLAG_SECURE research"
-   - **Local Path**: Choose where to save
-   - ✅ Check "Initialize with README"
-   - **License**: Choose MIT License
-3. Click **Create Repository**
+This documentation is intended solely for:
+- Security researchers studying Android's display protection mechanisms
+- Developers understanding FLAG_SECURE implementation
+- Educational purposes in controlled environments
 
-### Step 3: Add Your Files
-1. Copy your markdown file into the repository folder
-2. Rename it to `README.md` (or keep as separate file)
-3. GitHub Desktop will show changes
-4. Write commit message: "Initial commit - FLAG_SECURE bypass guide"
-5. Click **Commit to main**
-
-### Step 4: Publish to GitHub
-1. Click **Publish repository** button
-2. Uncheck "Keep this code private" (or keep checked if you want it private)
-3. Click **Publish Repository**
-
-✅ **Done!** Your repository is now on GitHub.
+**Important Notice:**
+- Always conduct research on personal test devices
+- Respect application Terms of Service and applicable laws
+- The author assumes no liability for misuse, device damage, data loss, or account restrictions
+- Unauthorized circumvention of security measures may violate laws in your jurisdiction
 
 ---
 
-## Method 2: Using Command Line (Git)
+## 📋 Table of Contents
 
-### Prerequisites
-```bash
-# Check if Git is installed
-git --version
-
-# If not installed, download from git-scm.com
-```
-
-### Step 1: Create Repository on GitHub
-1. Go to [github.com](https://github.com)
-2. Click **+** → **New repository**
-3. Repository name: `android-flag-secure-bypass`
-4. Description: "Educational guide for Android FLAG_SECURE research"
-5. Choose **Public** or **Private**
-6. ✅ Add README file
-7. ✅ Choose MIT License
-8. Click **Create repository**
-
-### Step 2: Clone Repository Locally
-```bash
-# Navigate to where you want the project
-cd ~/Documents/Projects
-
-# Clone the repository (replace YOUR_USERNAME)
-git clone https://github.com/YOUR_USERNAME/android-flag-secure-bypass.git
-
-# Enter the directory
-cd android-flag-secure-bypass
-```
-
-### Step 3: Add Your Files
-```bash
-# Copy your markdown file to the repository
-# Option A: Replace README.md
-cp /path/to/your/guide.md README.md
-
-# Option B: Keep as separate file
-cp /path/to/your/guide.md GUIDE.md
-
-# Check status
-git status
-```
-
-### Step 4: Commit and Push
-```bash
-# Add files to staging
-git add .
-
-# Commit with message
-git commit -m "Initial commit - Add FLAG_SECURE bypass guide"
-
-# Push to GitHub
-git push origin main
-```
-
-✅ **Done!** Check your repository on GitHub.
+1. [Overview](#overview)
+2. [Technical Background](#technical-background)
+3. [Prerequisites](#prerequisites)
+4. [Implementation Guide](#implementation-guide)
+5. [Root Detection Mitigation](#root-detection-mitigation)
+6. [Security Implications](#security-implications)
+7. [Troubleshooting](#troubleshooting)
+8. [Contributing](#contributing)
 
 ---
 
-## Method 3: Starting from Scratch (No Existing Repo)
+## 🎯 Overview
 
-### Step 1: Create Project Folder
-```bash
-# Create and enter directory
-mkdir android-flag-secure-bypass
-cd android-flag-secure-bypass
+### What is FLAG_SECURE?
 
-# Initialize Git repository
-git init
+`WindowManager.LayoutParams.FLAG_SECURE` is an Android system flag that prevents:
+- Screenshot capture
+- Screen recording
+- Display mirroring through non-secure channels
 
-# Create README file
-touch README.md
+This flag is commonly used by:
+- Banking and financial applications
+- Payment processors
+- DRM-protected content players
+- Sensitive enterprise applications
+
+### Research Methodology
+
+This guide demonstrates system-level hooking using the **LSPosed Framework** to intercept the `setFlags()` API call, allowing researchers to analyze how applications implement display protection without modifying the original APK.
+
+---
+
+## 🔬 Technical Background
+
+### How FLAG_SECURE Works
+
+```java
+// Application-level implementation
+Window window = getWindow();
+window.setFlags(
+    WindowManager.LayoutParams.FLAG_SECURE,
+    WindowManager.LayoutParams.FLAG_SECURE
+);
 ```
 
-### Step 2: Add Your Content
-```bash
-# Copy your guide
-cp /path/to/your/guide.md README.md
+When set, the Android system:
+1. Marks the surface as secure in SurfaceFlinger
+2. Blocks screenshot APIs from capturing the window
+3. Excludes the window from screen recording sessions
+4. Prevents display in non-secure external displays
 
-# Or create/edit directly
-nano README.md
-# (Paste your content, then Ctrl+X to save)
+### Hook Mechanism
+
+The LSPosed Framework allows runtime modification of Android framework methods through:
+- **Zygisk Integration**: Hooks into the app initialization process
+- **Method Interception**: Intercepts `setFlags()` before execution
+- **Flag Manipulation**: Removes FLAG_SECURE from the parameter
+
+---
+
+## 🛠️ Prerequisites
+
+### Required Components
+
+| Component | Version | Purpose |
+|-----------|---------|---------|
+| **Android Device** | 8.0+ | Test environment (dedicated device recommended) |
+| **Root Access** | Magisk 24+ or KernelSU | System-level modifications |
+| **LSPosed** | Zygisk variant | Framework hooking capability |
+| **Xposed Module** | Compatible version | FLAG_SECURE bypass implementation |
+
+### Recommended Setup
+
+- **Primary Device**: Keep your main phone unmodified
+- **Test Device**: Use a secondary device for security research
+- **Backup**: Full device backup before proceeding
+- **Knowledge**: Understanding of Android security model
+
+---
+
+## 🚀 Implementation Guide
+
+### Phase 1: Environment Preparation
+
+#### Step 1.1: Root Your Device
+
+**Using Magisk (Recommended):**
+
+1. Unlock bootloader (manufacturer-specific process)
+2. Download appropriate Magisk APK from [official repository](https://github.com/topjohnwu/Magisk)
+3. Patch boot image or install through custom recovery
+4. Verify root: Run `adb shell` → `su` command
+
+#### Step 1.2: Enable Zygisk
+
+```bash
+# Open Magisk Manager
+Settings → Zygisk → Enable
+Settings → Enforce DenyList → Disable (for now)
+
+# Reboot device
+adb reboot
 ```
 
-### Step 3: Create .gitignore File
-```bash
-# Create .gitignore
-cat > .gitignore << EOF
-# OS Files
-.DS_Store
-Thumbs.db
+#### Step 1.3: Install LSPosed Framework
 
-# Editor Files
-.vscode/
-.idea/
-*.swp
-*.swo
+1. Download **LSPosed-Zygisk** release from [GitHub](https://github.com/LSPosed/LSPosed)
+2. Install via Magisk:
+   - Magisk → Modules → Install from storage
+   - Select downloaded `.zip` file
+3. Reboot device
+4. Verify installation: Look for LSPosed notification
 
-# Temporary Files
-*.tmp
-*.log
-EOF
+---
+
+### Phase 2: Module Installation
+
+#### Step 2.1: Choose Bypass Module
+
+**Option A: DisableFlagSecure** (Recommended for beginners)
+- **Repository**: [veeti/DisableFlagSecure](https://github.com/veeti/DisableFlagSecure)
+- **Pros**: Lightweight, focused functionality, stable
+- **Installation**: Download APK → Install normally
+
+**Option B: XPrivacyLua**
+- **Repository**: [M66B/XPrivacyLua](https://github.com/M66B/XPrivacyLua)
+- **Pros**: Comprehensive privacy controls, granular permissions
+- **Installation**: Install APK → Configure FLAG_SECURE hook
+
+**Option C: Xposed Edge Pro**
+- **Repository**: Community builds available
+- **Pros**: Advanced features, multiple bypass options
+- **Installation**: Requires configuration file setup
+
+#### Step 2.2: Module Configuration
+
+```
+1. Open LSPosed Manager app
+2. Navigate to "Modules" section
+3. Enable your chosen module
+4. Configure scope (next step)
 ```
 
-### Step 4: Create LICENSE File
+---
+
+### Phase 3: Scope Configuration
+
+#### System-Wide Bypass
+
+**Advantages:**
+- Works across all applications
+- No need to specify individual apps
+- Consistent behavior
+
+**Configuration:**
+```
+LSPosed → Modules → [Your Module] → Scope
+✅ System Framework (android)
+✅ System UI (com.android.systemui)
+```
+
+#### Application-Specific Bypass
+
+**Advantages:**
+- More targeted approach
+- Reduced system overhead
+- Easier troubleshooting
+
+**Configuration:**
+```
+LSPosed → Modules → [Your Module] → Scope
+✅ Select specific apps only
+Example: com.example.bankingapp
+```
+
+**Recommendation**: Start with system-wide, then narrow to specific apps if issues arise.
+
+---
+
+### Phase 4: Activation & Testing
+
+#### Step 4.1: Apply Changes
+
 ```bash
-# Create MIT License
-cat > LICENSE << EOF
+# Soft reboot (faster, usually sufficient)
+adb shell "su -c 'killall zygote'"
+
+# Full reboot (recommended for first-time setup)
+adb reboot
+```
+
+#### Step 4.2: Verification Tests
+
+**Test 1: Basic Screenshot**
+```
+1. Open target application
+2. Press Power + Volume Down
+3. Verify screenshot is captured successfully
+4. Check notification shade for screenshot preview
+```
+
+**Test 2: Screen Recording**
+```
+1. Start native screen recorder (or use ADB)
+2. Navigate through target app
+3. Stop recording
+4. Play back video to confirm capture
+```
+
+**Test 3: ADB Screen Capture**
+```bash
+# Should now work on FLAG_SECURE apps
+adb shell screencap -p /sdcard/test.png
+adb pull /sdcard/test.png
+```
+
+#### Step 4.3: Validation
+
+✅ **Success Indicators:**
+- No "Can't take screenshot" toast messages
+- Screenshots appear in gallery
+- Screen recordings include app content
+
+❌ **Failure Indicators:**
+- Black screen in screenshots
+- App crashes on launch
+- "Unable to capture screen" errors
+
+---
+
+## 🛡️ Root Detection Mitigation
+
+### Understanding Detection Methods
+
+Modern applications employ multiple detection techniques:
+
+1. **File-Based Detection**: Checking for `su` binary, Magisk files
+2. **Process Detection**: Looking for root-related processes
+3. **SafetyNet/Play Integrity**: Google's attestation APIs
+4. **Native Library Checks**: JNI-level detection
+
+### Countermeasures
+
+#### Method 1: Shamiko (Recommended)
+
+**Purpose**: Unmounts Magisk from specific apps
+
+```
+1. Install Shamiko module in Magisk
+2. Enable Zygisk DenyList enforcement in Magisk settings
+3. Add target apps to DenyList
+4. Configure Shamiko whitelist (advanced)
+5. Reboot device
+```
+
+**Configuration:**
+```
+Magisk → Settings → Zygisk → Enable
+Magisk → Settings → Enforce DenyList → Enable
+Magisk → Configure DenyList → Add target apps
+```
+
+#### Method 2: Play Integrity Fix
+
+**Purpose**: Pass Google's integrity verification
+
+```
+1. Download Play Integrity Fix module
+2. Install via Magisk
+3. Configure device fingerprint
+4. Test with YASNAC or similar apps
+5. Adjust settings until DEVICE integrity passes
+```
+
+#### Method 3: Hide App List
+
+**Purpose**: Prevent detection of installed Xposed modules
+
+```
+LSPosed → Settings → Enable "Hide LSPosed Manager"
+Shamiko → Advanced → Hide package list
+```
+
+#### Method 4: Renaming & Repackaging
+
+```
+1. Use LSPosed's "Hide" feature
+2. Rename Magisk Manager to innocuous name
+3. Repackage LSPosed with custom package name
+```
+
+### Detection Matrix
+
+| App Type | Shamiko | Play Integrity | Hide Modules | Success Rate |
+|----------|---------|----------------|--------------|--------------|
+| Basic Banking | ✅ | ❌ | ✅ | ~90% |
+| Advanced Banking | ✅ | ✅ | ✅ | ~70% |
+| Government Apps | ✅ | ✅ | ✅ | ~60% |
+| Games (Anti-cheat) | ✅ | ✅ | ⚠️ | ~40% |
+
+---
+
+## 🔐 Security Implications
+
+### Risks of Bypassing FLAG_SECURE
+
+**User Risks:**
+- Accidental exposure of sensitive information
+- Potential malware screenshot capture
+- Violation of app ToS leading to account suspension
+
+**Developer Considerations:**
+- FLAG_SECURE is not foolproof protection
+- Should be combined with other security measures
+- Consider server-side validation for critical operations
+
+### Responsible Research
+
+**Do:**
+✅ Use on test devices only
+✅ Respect intellectual property
+✅ Report vulnerabilities responsibly
+✅ Document findings for educational purposes
+
+**Don't:**
+❌ Use on production banking apps
+❌ Share protected content
+❌ Violate Terms of Service
+❌ Distribute copyrighted material
+
+---
+
+## 🔧 Troubleshooting
+
+### Common Issues
+
+#### Issue 1: Module Not Working After Reboot
+
+**Symptoms:** Screenshots still blocked
+
+**Solutions:**
+```
+1. Verify LSPosed is active (check notification)
+2. Confirm module is enabled in LSPosed
+3. Check scope includes target app or System Framework
+4. Try soft reboot: adb shell "su -c 'killall zygote'"
+5. Clear app cache and data
+6. Full reboot with cache wipe
+```
+
+#### Issue 2: App Crashes on Launch
+
+**Symptoms:** Target app force closes immediately
+
+**Possible Causes:**
+- Root detection triggered
+- Hook conflict with app's protections
+- Module compatibility issue
+
+**Solutions:**
+```
+1. Enable Shamiko + DenyList for the app
+2. Try different module (DisableFlagSecure vs XPrivacyLua)
+3. Check LSPosed logs for errors
+4. Disable other Xposed modules temporarily
+5. Test on different Android version
+```
+
+#### Issue 3: LSPosed Not Loading
+
+**Symptoms:** No LSPosed UI, modules don't work
+
+**Solutions:**
+```
+1. Verify Zygisk is enabled in Magisk
+2. Reinstall LSPosed module
+3. Check for Magisk updates
+4. Ensure device is properly rooted
+5. Try KernelSU as alternative to Magisk
+```
+
+#### Issue 4: Partial Bypass
+
+**Symptoms:** Screenshots work but screen recording doesn't
+
+**Solutions:**
+```
+1. Enable System UI in module scope
+2. Grant additional permissions to screen recorder
+3. Use ADB-based recording instead
+4. Check Android version compatibility
+```
+
+### Debug Commands
+
+```bash
+# Check LSPosed status
+adb shell "su -c 'ls -la /data/adb/modules/'"
+
+# View LSPosed logs
+adb logcat | grep LSPosed
+
+# Check module scope
+adb shell "su -c 'cat /data/adb/lspd/config/*'"
+
+# Force reload framework
+adb shell "su -c 'killall system_server'"
+```
+
+---
+
+## 📊 Compatibility Matrix
+
+| Android Version | LSPosed | DisableFlagSecure | Success Rate |
+|-----------------|---------|-------------------|--------------|
+| Android 14 | ✅ v1.9.2+ | ✅ Latest | 85% |
+| Android 13 | ✅ v1.8.6+ | ✅ Latest | 90% |
+| Android 12(L) | ✅ v1.8.0+ | ✅ Latest | 95% |
+| Android 11 | ✅ v1.5.0+ | ✅ Latest | 95% |
+| Android 10 | ✅ v1.4.0+ | ✅ Latest | 90% |
+| Android 9 | ⚠️ Riru only | ✅ Latest | 80% |
+
+---
+
+## 🤝 Contributing
+
+We welcome contributions to improve this research guide!
+
+### How to Contribute
+
+1. **Fork the repository**
+2. **Create a feature branch**: `git checkout -b feature/improvement`
+3. **Document your changes**: Update relevant sections
+4. **Test thoroughly**: Verify on multiple Android versions
+5. **Submit Pull Request**: Include detailed description
+
+### Areas for Contribution
+
+- Updated module compatibility information
+- Alternative bypass techniques
+- Root detection evasion methods
+- Troubleshooting solutions
+- Translation to other languages
+
+---
+
+## 📚 Additional Resources
+
+### Official Documentation
+- [Android Window Manager Reference](https://developer.android.com/reference/android/view/WindowManager.LayoutParams)
+- [LSPosed Framework Docs](https://github.com/LSPosed/LSPosed)
+- [Magisk Documentation](https://topjohnwu.github.io/Magisk/)
+
+### Community Resources
+- [XDA Developers Forum](https://forum.xda-developers.com/)
+- [r/Android on Reddit](https://reddit.com/r/android)
+- [Android Security Research Papers](https://www.android.com/security-center/)
+
+---
+
+## 📜 License
+
+This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
+
+```
 MIT License
-
-Copyright (c) 2024 [Your Name]
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights
 to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+copies of the Software, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-EOF
-```
-
-### Step 5: Initial Commit
-```bash
-# Stage all files
-git add .
-
-# Commit
-git commit -m "Initial commit"
-```
-
-### Step 6: Create GitHub Repository
-1. Go to [github.com/new](https://github.com/new)
-2. Name: `android-flag-secure-bypass`
-3. **DON'T** initialize with README (we already have one)
-4. Click **Create repository**
-
-### Step 7: Link and Push
-```bash
-# Add remote repository (replace YOUR_USERNAME)
-git remote add origin https://github.com/YOUR_USERNAME/android-flag-secure-bypass.git
-
-# Verify remote
-git remote -v
-
-# Push to GitHub
-git branch -M main
-git push -u origin main
+[Full MIT License text...]
 ```
 
 ---
 
-## Recommended Repository Structure
+## 🙏 Acknowledgments
 
-```
-android-flag-secure-bypass/
-├── README.md                 # Your main guide
-├── LICENSE                   # MIT License
-├── .gitignore               # Git ignore file
-├── docs/                    # Additional documentation
-│   ├── troubleshooting.md
-│   └── faq.md
-├── images/                  # Screenshots/diagrams
-│   ├── lsposed-setup.png
-│   └── module-config.png
-└── examples/                # Code examples
-    └── sample-hook.java
-```
+- **LSPosed Team**: For maintaining the hooking framework
+- **Veeti**: Original DisableFlagSecure module author
+- **Magisk Community**: For root solution and modules
+- **Security Researchers**: For responsible disclosure practices
 
 ---
 
-## Adding Additional Files Later
+## 📞 Contact & Support
 
-### Using Command Line
-```bash
-# Navigate to repository
-cd android-flag-secure-bypass
+**For Security Vulnerabilities**: Please report responsibly to device manufacturers or app developers before public disclosure.
 
-# Add new files
-git add filename.md
-
-# Or add all changes
-git add .
-
-# Commit with descriptive message
-git commit -m "Add troubleshooting section"
-
-# Push to GitHub
-git push
-```
-
-### Using GitHub Desktop
-1. Make changes to files in your repository folder
-2. GitHub Desktop automatically detects changes
-3. Write commit message
-4. Click **Commit to main**
-5. Click **Push origin**
+**For Project Issues**: Open an issue on the GitHub repository with:
+- Device model and Android version
+- LSPosed and module versions
+- Detailed steps to reproduce
+- Relevant log output
 
 ---
 
-## Creating a Good README Badge Section
-
-Add this at the top of your README.md:
-
-```markdown
-# Android FLAG_SECURE Research Guide
-
-![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Android](https://img.shields.io/badge/platform-Android%208.0%2B-green.svg)
-![Status](https://img.shields.io/badge/status-active-success.svg)
-
-> Educational guide for security researchers studying Android display protection mechanisms
-```
-
----
-
-## Useful Git Commands Reference
-
-```bash
-# Check repository status
-git status
-
-# View commit history
-git log --oneline
-
-# Create and switch to new branch
-git checkout -b feature-name
-
-# Switch back to main branch
-git checkout main
-
-# Pull latest changes from GitHub
-git pull origin main
-
-# Undo last commit (keep changes)
-git reset --soft HEAD~1
-
-# Undo last commit (discard changes)
-git reset --hard HEAD~1
-
-# View differences
-git diff
-
-# Rename branch
-git branch -m old-name new-name
-
-# Delete branch
-git branch -d branch-name
-```
-
----
-
-## Common Issues and Solutions
-
-### Issue 1: Authentication Failed
-
-**Problem:** Git asks for username/password repeatedly
-
-**Solution:** Use Personal Access Token (PAT)
-
-```bash
-# Generate token at: github.com/settings/tokens
-# Use token as password when prompted
-
-# Or configure credential helper
-git config --global credential.helper store
-```
-
-### Issue 2: Push Rejected
-
-**Problem:** "Updates were rejected because the remote contains work..."
-
-**Solution:**
-```bash
-# Pull first, then push
-git pull origin main --rebase
-git push origin main
-```
-
-### Issue 3: Wrong Remote URL
-
-**Problem:** Cannot push to repository
-
-**Solution:**
-```bash
-# Check current remote
-git remote -v
-
-# Change remote URL
-git remote set-url origin https://github.com/YOUR_USERNAME/repo-name.git
-```
-
-### Issue 4: Large Files
-
-**Problem:** "File is too large" error
-
-**Solution:**
-```bash
-# Use Git LFS for files > 50MB
-git lfs install
-git lfs track "*.png"
-git add .gitattributes
-git commit -m "Configure Git LFS"
-```
-
----
-
-## Making Your Repository More Professional
-
-### 1. Add CONTRIBUTING.md
-```markdown
-# Contributing Guidelines
-
-Thank you for considering contributing to this project!
-
-## How to Contribute
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/improvement`)
-3. Commit your changes (`git commit -m 'Add improvement'`)
-4. Push to the branch (`git push origin feature/improvement`)
-5. Open a Pull Request
-
-## Code of Conduct
-
-- Be respectful and constructive
-- Focus on educational purposes
-- Document all changes clearly
-```
-
-### 2. Add Issues Templates
-Create `.github/ISSUE_TEMPLATE/bug_report.md`:
-
-```markdown
----
-name: Bug Report
-about: Report a problem with the guide
-title: '[BUG] '
----
-
-## Description
-A clear description of the bug
-
-## Environment
-- Android Version:
-- Device Model:
-- LSPosed Version:
-- Module Version:
-
-## Steps to Reproduce
-1.
-2.
-3.
-
-## Expected Behavior
-
-## Actual Behavior
-
-## Additional Context
-```
-
-### 3. Add GitHub Actions (Optional)
-Create `.github/workflows/markdown-lint.yml`:
-
-```yaml
-name: Markdown Lint
-
-on: [push, pull_request]
-
-jobs:
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - uses: articulate/actions-markdownlint@v1
-```
-
----
-
-## Quick Reference Card
-
-| Task | Command |
-|------|---------|
-| Clone repo | `git clone <url>` |
-| Check status | `git status` |
-| Add files | `git add .` |
-| Commit | `git commit -m "message"` |
-| Push | `git push origin main` |
-| Pull | `git pull origin main` |
-| Create branch | `git checkout -b branch-name` |
-| Merge branch | `git merge branch-name` |
-
----
-
-## Next Steps After Pushing
-
-1. **Add Topics/Tags** on GitHub:
-   - Go to your repository
-   - Click ⚙️ next to About
-   - Add topics: `android`, `xposed`, `lsposed`, `security-research`
-
-2. **Enable Discussions** (optional):
-   - Settings → Features → Discussions
-
-3. **Create Releases**:
-   - When you update the guide
-   - Click "Releases" → "Create a new release"
-   - Tag version: `v1.0.0`
-
-4. **Star Your Own Repo**:
-   - Helps with visibility
-   - Shows it's maintained
-
-5. **Share Responsibly**:
-   - XDA Developers Forum
-   - Reddit (r/Android, r/androiddev)
-   - Security research communities
-
----
-
-## Security Considerations
-
-⚠️ **Before making public:**
-
-1. Remove any personal information
-2. Check for exposed credentials
-3. Review all file contents
-4. Ensure disclaimer is prominent
-5. Consider legal implications in your country
-
----
-
-**Need help?** Check [GitHub Docs](https://docs.github.com) or feel free to ask!
+**Last Updated**: December 2025  
+**Document Version**: 2.0  
+**Status**: Active Maintenance
